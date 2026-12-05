@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rope Climb – Platformer G0537</title>
+
+    <!-- Connect our external stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <h1>Rope Climb – Platformer G0537</h1>
+    <p>Arrow keys to move/climb, Space to jump or hop off rope, E to extend rope, R to release/retract.</p>
+
+    <!-- Main game canvas -->
+    <canvas id="game" width="600" height="400"></canvas>
+
+    <!-- Game controls -->
+    <div class="controls">
+        <button id="restart-btn" type="button">Restart</button>
+    </div>
+
+    <!-- Load level data first, then main game logic -->
+    <script src="level.js"></script>
+    <script src="game.js"></script>
+
+</body>
+</html>
