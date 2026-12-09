@@ -788,6 +788,38 @@ function drawPlayer() {
     }
 }
 
+/** Draws a subtle aim preview showing where the grappling hook will latch if fired. */
+function drawRopeAimPreview() {
+    if (gameState !== "playing" || isPaused || rope.attached || rope.state !== "idle" || ropeUsesLeft <= 0) {
+        return;
+    }
+
+    const startX = player.x + player.width / 2;
+    const maxTipY = Math.max(0, player.y - rope.maxLength);
+    const previewHit = findLedgeAttachment(startX, maxTipY);
+    if (!previewHit) {
+        return;
+    }
+
+    const isCorner = previewHit.side === "left" || previewHit.side === "right";
+    const color = isCorner ? "rgba(6, 214, 160, 0.55)" : "rgba(255, 183, 3, 0.5)";
+
+    ctx.save();
+    ctx.setLineDash([4, 6]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(startX, player.y);
+    ctx.lineTo(previewHit.x, previewHit.y);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(previewHit.x, previewHit.y, 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+}
+
 /** Draws the braided climbing rope and metallic grappling hook. */
 function drawRope() {
     if (rope.length <= 0 && !rope.attached) {
@@ -1361,6 +1393,7 @@ function draw() {
     drawHazards();
     drawGoal();
     drawCollectibles();
+    drawRopeAimPreview();
     drawRope();
     drawPlayer();
     drawHUD();
