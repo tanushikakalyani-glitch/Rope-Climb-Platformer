@@ -986,21 +986,31 @@ function drawHUD() {
     ctx.lineTo(canvas.width, hudHeight);
     ctx.stroke();
 
-    ctx.font = "bold 14px Arial";
+    ctx.font = "bold 13px Arial";
     ctx.textBaseline = "middle";
 
     // Level indicator
     ctx.fillStyle = "#ffffff";
-    ctx.fillText("LVL " + (currentLevelIndex + 1), 14, hudHeight / 2);
+    ctx.fillText("LVL " + (currentLevelIndex + 1), 10, hudHeight / 2);
 
     // Score display
     ctx.fillStyle = "#ffd166";
-    ctx.fillText("SCORE: " + score, 92, hudHeight / 2);
+    ctx.fillText("SCORE: " + score, 64, hudHeight / 2);
+
+    // Gems collected counter
+    let collectedCount = 0;
+    for (let i = 0; i < collectibles.length; i++) {
+        if (collectibles[i].collected) {
+            collectedCount++;
+        }
+    }
+    ctx.fillStyle = "#90e0ef";
+    ctx.fillText("GEMS: " + collectedCount + "/" + collectibles.length, 156, hudHeight / 2);
 
     // Countdown timer (turns coral red when 10 seconds or less remain)
     const displayTime = Math.ceil(timeLeft);
     ctx.fillStyle = displayTime <= 10 ? "#ff6b6b" : "#ffffff";
-    ctx.fillText("TIME: " + displayTime + "s", 220, hudHeight / 2);
+    ctx.fillText("TIME: " + displayTime + "s", 248, hudHeight / 2);
 
     // Rope status / limited rope supply indicator on the right
     if (currentLevel.ropeLimit != null) {
@@ -1016,7 +1026,7 @@ function drawHUD() {
         }
 
         ctx.fillStyle = limitColor;
-        ctx.fillText(limitText, 338, hudHeight / 2);
+        ctx.fillText(limitText, 342, hudHeight / 2);
 
         // Draw individual hook charge pips
         const pipStartX = 510;
@@ -1049,7 +1059,7 @@ function drawHUD() {
         }
 
         ctx.fillStyle = statusColor;
-        ctx.fillText("ROPE: " + ropeLabel, 338, hudHeight / 2);
+        ctx.fillText("ROPE: " + ropeLabel, 342, hudHeight / 2);
 
         // Compact rope length meter on the far right
         const barX = 510;
@@ -1297,6 +1307,13 @@ function drawSwitchesAndGates() {
         ctx.beginPath();
         ctx.arc(sw.x + sw.width / 2 + (sw.activated ? 6 : -6), padY - 7, 3, 0, Math.PI * 2);
         ctx.fill();
+
+        // Number badge above switch so player sees which gate it unlocks
+        ctx.fillStyle = "#172b45";
+        ctx.font = "bold 10px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("SW " + (i + 1), sw.x + sw.width / 2, sw.y - 16);
+        ctx.textAlign = "left";
     }
 
     // Draw gates
@@ -1325,6 +1342,13 @@ function drawSwitchesAndGates() {
             ctx.strokeStyle = "#172b45";
             ctx.lineWidth = 1.5;
             ctx.strokeRect(g.x + 2, g.y + 6, g.width - 4, g.height - 6);
+
+            // Matching gate number badge
+            ctx.fillStyle = "#172b45";
+            ctx.font = "bold 10px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(String(i + 1), g.x + g.width / 2, g.y + g.height + 11);
+            ctx.textAlign = "left";
         }
     }
 }
