@@ -27,6 +27,38 @@ let gates = [];
 let floatingTexts = [];
 let particles = [];
 
+const HIGH_SCORE_KEY = "ropeClimbG0537_highScore";
+
+/** Reads the saved high score from localStorage safely. */
+function loadHighScore() {
+    try {
+        if (typeof localStorage !== "undefined") {
+            const raw = localStorage.getItem(HIGH_SCORE_KEY);
+            const parsed = Number(raw);
+            return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+        }
+    } catch (err) {
+        // Ignore storage errors in restricted browser modes
+    }
+    return 0;
+}
+
+/** Updates and persists highScore when the current score sets a new record. */
+function updateHighScore() {
+    if (score > highScore) {
+        highScore = score;
+        try {
+            if (typeof localStorage !== "undefined") {
+                localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+            }
+        } catch (err) {
+            // Ignore storage errors in restricted browser modes
+        }
+    }
+}
+
+let highScore = loadHighScore();
+
 // Fixed-timestep physics clock (60 updates per second across all monitor refresh rates)
 const FIXED_STEP = 1 / 60;
 const MAX_FRAME_DELTA = 0.05;
@@ -327,6 +359,7 @@ function triggerLoss(reason) {
     gameState = "lost";
     loseReason = reason;
     player.isClimbing = false;
+    updateHighScore();
 }
 
 /** Retries the current level, restoring the score from the start of that level. */
@@ -725,6 +758,7 @@ function update(dt) {
     if (rectsOverlap(player, currentLevel.goal)) {
         lastTimeBonus = Math.ceil(timeLeft) * 2;
         score += 100 + lastTimeBonus;
+        updateHighScore();
 
         if (currentLevelIndex < LEVELS.length - 1) {
             gameState = "levelClear";
@@ -1414,7 +1448,7 @@ function drawEndScreen() {
     let accentColor = "#ffd166";
     let title = "YOU WIN!";
     let subtitle = "All Levels Completed!";
-    let statLine1 = "Final Score: " + score;
+    let statLine1 = "Final Score: " + score + "  |  Best: " + highScore;
     let statLine2 = "Time Left: " + Math.ceil(timeLeft) + "s  |  Time Bonus: +" + lastTimeBonus;
     let actionHint = "Press Enter or Click Restart to Play Again";
 
@@ -1422,28 +1456,28 @@ function drawEndScreen() {
         accentColor = "#a8dadc";
         title = "PAUSED";
         subtitle = currentLevel.name;
-        statLine1 = "Score: " + score;
+        statLine1 = "Score: " + score + "  |  Best: " + highScore;
         statLine2 = "Time Remaining: " + Math.ceil(timeLeft) + "s";
         actionHint = "Press P or Click Resume to Continue";
     } else if (gameState === "start") {
         accentColor = "#ff9f1c";
         title = "ROPE CLIMB";
-        subtitle = "Platformer G0537";
+        subtitle = "Platformer G0537" + (highScore > 0 ? "  |  Best Score: " + highScore : "");
         statLine1 = "2 Playable Stages  |  Guided & Challenge";
-        statLine2 = "Arrows: Move/Climb  |  Space: Jump  |  E/R: Rope";
+        statLine2 = "Arrows/WASD: Move & Climb  |  Space: Jump  |  E/R: Rope";
         actionHint = "Press Enter or Space to Start";
     } else if (gameState === "levelClear") {
         accentColor = "#2ec4b6";
         title = "LEVEL " + (currentLevelIndex + 1) + " CLEAR!";
         subtitle = currentLevel.name;
-        statLine1 = "Current Score: " + score;
+        statLine1 = "Current Score: " + score + "  |  Best: " + highScore;
         statLine2 = "Time Left: " + Math.ceil(timeLeft) + "s  |  Time Bonus: +" + lastTimeBonus;
         actionHint = "Press Enter or Space for Level " + (currentLevelIndex + 2);
     } else if (gameState === "lost") {
         accentColor = "#ff6b6b";
         title = "GAME OVER";
         subtitle = loseReason || "Better luck next climb!";
-        statLine1 = "Level " + (currentLevelIndex + 1) + "  |  Score: " + score;
+        statLine1 = "Level " + (currentLevelIndex + 1) + "  |  Score: " + score + "  |  Best: " + highScore;
         statLine2 = "Time Left: " + Math.ceil(timeLeft) + "s";
         actionHint = "Press Enter to Retry Level " + (currentLevelIndex + 1) + "  |  Restart for Level 1";
     }
