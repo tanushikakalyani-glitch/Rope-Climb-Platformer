@@ -50,3 +50,12 @@ button:hover {
 #retry-btn:hover {
     background-color: #5eead4;
 }
+
+#mute-btn {
+    background-color: #6d6875;
+    color: white;
+}
+
+#mute-btn:hover {
+    background-color: #847e8d;
+}

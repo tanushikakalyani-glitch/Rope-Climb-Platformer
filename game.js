@@ -4,6 +4,7 @@ const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const pauseBtn = document.getElementById("pause-btn");
 const retryBtn = document.getElementById("retry-btn");
+const muteBtn = document.getElementById("mute-btn");
 const restartBtn = document.getElementById("restart-btn");
 
 // Level tracking, game state, HUD stats, and animation timer (Steps 10-12, 14-18)
@@ -121,6 +122,10 @@ document.addEventListener("keydown", function(event) {
 
     // Handle keyboard actions on Start, Level Clear, Win, and Game Over screens
     if (!event.repeat) {
+        if (event.key.toLowerCase() === "m") {
+            toggleMute();
+            return;
+        }
         if (gameState === "start" && (event.key === "Enter" || event.key === " ")) {
             gameState = "playing";
             return;
@@ -474,6 +479,14 @@ function togglePause() {
     }
 }
 
+/** Toggles sound effects on or off and updates the mute button label. */
+function toggleMute() {
+    isMuted = !isMuted;
+    if (muteBtn) {
+        muteBtn.textContent = isMuted ? "Sound: OFF" : "Sound: ON";
+    }
+}
+
 pauseBtn.addEventListener("click", function() {
     togglePause();
     pauseBtn.blur();
@@ -482,6 +495,11 @@ pauseBtn.addEventListener("click", function() {
 retryBtn.addEventListener("click", function() {
     retryCurrentLevel();
     retryBtn.blur();
+});
+
+muteBtn.addEventListener("click", function() {
+    toggleMute();
+    muteBtn.blur();
 });
 
 restartBtn.addEventListener("click", function() {
