@@ -34,12 +34,12 @@ const LEVELS = [
             { x: 75, y: 295, width: 120, height: 15 },
             { x: 50, y: 165, width: 135, height: 15 },
             { x: 255, y: 220, width: 135, height: 15 },
-            { x: 400, y: 185, width: 155, height: 15 },
+            { x: 400, y: 210, width: 155, height: 15 },
             { x: 420, y: 90, width: 180, height: 15 }
         ],
         switches: [
             { id: "gate1", x: 95, y: 155, width: 26, height: 10, color: "#3a86ff" },
-            { id: "gate2", x: 515, y: 175, width: 26, height: 10, color: "#06d6a0" }
+            { id: "gate2", x: 515, y: 200, width: 26, height: 10, color: "#06d6a0" }
         ],
         gates: [
             { id: "gate1", x: 470, y: 34, width: 14, height: 56, color: "#3a86ff" },
@@ -53,7 +53,7 @@ const LEVELS = [
             { x: 125, y: 271, width: 16, height: 16, points: 25 },
             { x: 135, y: 141, width: 16, height: 16, points: 25 },
             { x: 315, y: 196, width: 16, height: 16, points: 25 },
-            { x: 470, y: 161, width: 16, height: 16, points: 25 }
+            { x: 470, y: 186, width: 16, height: 16, points: 25 }
         ],
         goal: { x: 552, y: 42, width: 32, height: 48 }
     }
