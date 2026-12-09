@@ -2,12 +2,14 @@
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
+const pauseBtn = document.getElementById("pause-btn");
 const restartBtn = document.getElementById("restart-btn");
 
 // Level tracking, game state, HUD stats, and animation timer (Steps 10-12, 14-18)
 let currentLevelIndex = 0;
 let currentLevel = LEVELS[0];
-let gameState = "playing"; // "playing", "levelClear", "won", "lost"
+let gameState = "playing"; // "start", "playing", "levelClear", "won", "lost"
+let isPaused = false;
 let loseReason = "";
 let frameCount = 0;
 let score = 0;
@@ -80,6 +82,10 @@ document.addEventListener("keydown", function(event) {
     if (!event.repeat) {
         if (gameState === "start" && (event.key === "Enter" || event.key === " ")) {
             gameState = "playing";
+            return;
+        }
+        if (gameState === "playing" && event.key.toLowerCase() === "p") {
+            togglePause();
             return;
         }
         if (gameState === "levelClear" && (event.key === "Enter" || event.key === " ")) {
@@ -198,6 +204,10 @@ function loadLevel(index, initialState = "playing") {
     currentLevelIndex = index;
     currentLevel = LEVELS[index];
     gameState = initialState;
+    isPaused = false;
+    if (pauseBtn) {
+        pauseBtn.textContent = "Pause";
+    }
     loseReason = "";
     lastTimeBonus = 0;
     timeLeft = currentLevel.timeLimit || 60;
@@ -287,6 +297,28 @@ function restartGame() {
     loadLevel(0);
 }
 
+/** Toggles pause state during active gameplay. */
+function togglePause() {
+    if (gameState !== "playing") {
+        return;
+    }
+
+    isPaused = !isPaused;
+    if (isPaused) {
+        for (const key in keys) {
+            keys[key] = false;
+        }
+    }
+    if (pauseBtn) {
+        pauseBtn.textContent = isPaused ? "Resume" : "Pause";
+    }
+}
+
+pauseBtn.addEventListener("click", function() {
+    togglePause();
+    pauseBtn.blur();
+});
+
 restartBtn.addEventListener("click", function() {
     restartGame();
     // Remove button focus so Spacebar continues to jump instead of clicking Restart
@@ -297,8 +329,8 @@ restartBtn.addEventListener("click", function() {
 function update(dt) {
     frameCount++;
 
-    // Pause gameplay movement and timer once the player has won or lost
-    if (gameState !== "playing") {
+    // Pause gameplay movement and timer when paused or on an overlay screen
+    if (gameState !== "playing" || isPaused) {
         return;
     }
 
@@ -1209,9 +1241,9 @@ function drawSwitchesAndGates() {
     }
 }
 
-/** Draws centered Level Clear, Win, and Game Over overlay screens. */
+/** Draws centered Start, Pause, Level Clear, Win, and Game Over overlay screens. */
 function drawEndScreen() {
-    if (gameState === "playing") {
+    if (gameState === "playing" && !isPaused) {
         return;
     }
 
@@ -1234,7 +1266,14 @@ function drawEndScreen() {
     let statLine2 = "Time Left: " + Math.ceil(timeLeft) + "s  |  Time Bonus: +" + lastTimeBonus;
     let actionHint = "Press Enter or Click Restart to Play Again";
 
-    if (gameState === "start") {
+    if (isPaused) {
+        accentColor = "#a8dadc";
+        title = "PAUSED";
+        subtitle = currentLevel.name;
+        statLine1 = "Score: " + score;
+        statLine2 = "Time Remaining: " + Math.ceil(timeLeft) + "s";
+        actionHint = "Press P or Click Resume to Continue";
+    } else if (gameState === "start") {
         accentColor = "#ff9f1c";
         title = "ROPE CLIMB";
         subtitle = "Platformer G0537";
