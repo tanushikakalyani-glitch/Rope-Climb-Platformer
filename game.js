@@ -33,6 +33,8 @@ const MAX_FRAME_DELTA = 0.05;
 const GRAVITY = 0.5;
 const MAX_FALL_SPEED = 10;
 const JUMP_FORCE = -10.5;
+const COYOTE_TIME = 0.08;
+const JUMP_BUFFER_TIME = 0.1;
 const CLIMB_SPEED = 3.5;
 const CLIMB_MOVE_SPEED = 3;
 const GROUND_HEIGHT = 30;
@@ -49,7 +51,9 @@ let player = {
     vy: 0,
     facing: 1, // 1 = right, -1 = left (for character drawing)
     isGrounded: false,
-    isClimbing: false
+    isClimbing: false,
+    coyoteTimer: 0,
+    jumpBufferTimer: 0
 };
 
 // Rope constants and state (Steps 6-7)
@@ -100,6 +104,9 @@ document.addEventListener("keydown", function(event) {
         if (gameState === "lost" && event.key === "Enter") {
             retryCurrentLevel();
             return;
+        }
+        if (gameState === "playing" && !isPaused && (event.key === "ArrowUp" || event.key === " ")) {
+            player.jumpBufferTimer = JUMP_BUFFER_TIME;
         }
     }
 
@@ -267,6 +274,8 @@ function loadLevel(index, initialState = "playing") {
     player.facing = 1;
     player.isGrounded = false;
     player.isClimbing = false;
+    player.coyoteTimer = 0;
+    player.jumpBufferTimer = 0;
 
     rope.state = "idle";
     rope.length = 0;
@@ -460,10 +469,24 @@ function update(dt) {
         }
         movePlayerHorizontally(player.vx);
 
-        // Jumping (only when standing on ground or a platform)
-        if ((keys["arrowup"] || keys[" "]) && player.isGrounded) {
+        // Update coyote time and jump buffer timers
+        if (player.isGrounded) {
+            player.coyoteTimer = COYOTE_TIME;
+        } else {
+            player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+        }
+
+        if (player.jumpBufferTimer > 0) {
+            player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - dt);
+        }
+
+        // Jumping (supports coyote time after stepping off a ledge and pre-land jump buffer)
+        const wantsJump = player.jumpBufferTimer > 0 || keys["arrowup"] || keys[" "];
+        if (wantsJump && player.coyoteTimer > 0) {
             player.vy = JUMP_FORCE;
             player.isGrounded = false;
+            player.coyoteTimer = 0;
+            player.jumpBufferTimer = 0;
         }
 
         // Apply gravity each frame
