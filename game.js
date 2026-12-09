@@ -3,6 +3,7 @@
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const pauseBtn = document.getElementById("pause-btn");
+const retryBtn = document.getElementById("retry-btn");
 const restartBtn = document.getElementById("restart-btn");
 
 // Level tracking, game state, HUD stats, and animation timer (Steps 10-12, 14-18)
@@ -317,6 +318,11 @@ function togglePause() {
 pauseBtn.addEventListener("click", function() {
     togglePause();
     pauseBtn.blur();
+});
+
+retryBtn.addEventListener("click", function() {
+    retryCurrentLevel();
+    retryBtn.blur();
 });
 
 restartBtn.addEventListener("click", function() {

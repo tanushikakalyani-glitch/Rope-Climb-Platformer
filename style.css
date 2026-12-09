@@ -41,3 +41,12 @@ button:hover {
 #pause-btn:hover {
     background-color: #5a9bd4;
 }
+
+#retry-btn {
+    background-color: #2ec4b6;
+    color: #172b45;
+}
+
+#retry-btn:hover {
+    background-color: #5eead4;
+}
