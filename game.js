@@ -76,8 +76,12 @@ document.addEventListener("keydown", function(event) {
         event.preventDefault();
     }
 
-    // Handle keyboard actions on Level Clear, Win, and Game Over screens
+    // Handle keyboard actions on Start, Level Clear, Win, and Game Over screens
     if (!event.repeat) {
+        if (gameState === "start" && (event.key === "Enter" || event.key === " ")) {
+            gameState = "playing";
+            return;
+        }
         if (gameState === "levelClear" && (event.key === "Enter" || event.key === " ")) {
             loadLevel(currentLevelIndex + 1);
             return;
@@ -190,10 +194,10 @@ function movePlayerHorizontally(moveX) {
 }
 
 /** Loads a level by index from LEVELS and resets player and rope state. */
-function loadLevel(index) {
+function loadLevel(index, initialState = "playing") {
     currentLevelIndex = index;
     currentLevel = LEVELS[index];
-    gameState = "playing";
+    gameState = initialState;
     loseReason = "";
     lastTimeBonus = 0;
     timeLeft = currentLevel.timeLimit || 60;
@@ -1230,7 +1234,14 @@ function drawEndScreen() {
     let statLine2 = "Time Left: " + Math.ceil(timeLeft) + "s  |  Time Bonus: +" + lastTimeBonus;
     let actionHint = "Press Enter or Click Restart to Play Again";
 
-    if (gameState === "levelClear") {
+    if (gameState === "start") {
+        accentColor = "#ff9f1c";
+        title = "ROPE CLIMB";
+        subtitle = "Platformer G0537";
+        statLine1 = "2 Playable Stages  |  Guided & Challenge";
+        statLine2 = "Arrows: Move/Climb  |  Space: Jump  |  E/R: Rope";
+        actionHint = "Press Enter or Space to Start";
+    } else if (gameState === "levelClear") {
         accentColor = "#2ec4b6";
         title = "LEVEL " + (currentLevelIndex + 1) + " CLEAR!";
         subtitle = currentLevel.name;
@@ -1332,5 +1343,5 @@ function gameLoop(timestamp) {
 }
 
 console.log("game.js loaded and connected to canvas:", canvas.id);
-loadLevel(0);
+loadLevel(0, "start");
 gameLoop();
