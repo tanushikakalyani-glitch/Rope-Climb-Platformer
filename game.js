@@ -15,11 +15,16 @@ let levelStartScore = 0;
 let lastTimeBonus = 0;
 let timeLeft = 60;
 let lastTimestamp = null;
+let accumulator = 0;
 let ropeUsesLeft = Infinity;
 let ropeWarningTimer = 0;
 let collectibles = [];
 let switches = [];
 let gates = [];
+
+// Fixed-timestep physics clock (60 updates per second across all monitor refresh rates)
+const FIXED_STEP = 1 / 60;
+const MAX_FRAME_DELTA = 0.05;
 
 // Physics & ground constants (Steps 3-5, 8)
 const GRAVITY = 0.5;
@@ -192,6 +197,8 @@ function loadLevel(index) {
     loseReason = "";
     lastTimeBonus = 0;
     timeLeft = currentLevel.timeLimit || 60;
+    lastTimestamp = null;
+    accumulator = 0;
     ropeUsesLeft = currentLevel.ropeLimit != null ? currentLevel.ropeLimit : Infinity;
     ropeWarningTimer = 0;
     if (index === 0) {
@@ -1305,15 +1312,21 @@ function draw() {
     drawEndScreen();
 }
 
-// Main game loop: update state first, then draw the frame
+// Main game loop: step physics at a fixed 60 FPS rate, then draw the frame
 function gameLoop(timestamp) {
-    let dt = 0;
-    if (lastTimestamp !== null && timestamp !== undefined) {
-        dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
-    }
-    lastTimestamp = timestamp !== undefined ? timestamp : lastTimestamp;
+    if (timestamp !== undefined) {
+        if (lastTimestamp !== null) {
+            const frameDelta = Math.min((timestamp - lastTimestamp) / 1000, MAX_FRAME_DELTA);
+            accumulator += frameDelta;
+        }
+        lastTimestamp = timestamp;
 
-    update(dt);
+        while (accumulator >= FIXED_STEP) {
+            update(FIXED_STEP);
+            accumulator -= FIXED_STEP;
+        }
+    }
+
     draw();
     requestAnimationFrame(gameLoop);
 }
