@@ -11,6 +11,8 @@ let currentLevelIndex = 0;
 let currentLevel = LEVELS[0];
 let gameState = "playing"; // "start", "playing", "levelClear", "won", "lost"
 let isPaused = false;
+let isMuted = false;
+let audioCtx = null;
 let loseReason = "";
 let frameCount = 0;
 let score = 0;
@@ -354,12 +356,92 @@ function spawnParticles(x, y, color, count) {
     }
 }
 
+/** Plays a short synthesized retro sound effect using the Web Audio API. */
+function playSound(type) {
+    if (isMuted) {
+        return;
+    }
+
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+            return;
+        }
+        if (!audioCtx) {
+            audioCtx = new AudioCtx();
+        }
+        if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "jump") {
+            osc.type = "square";
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(480, now + 0.11);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.start(now);
+            osc.stop(now + 0.12);
+        } else if (type === "latch") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.setValueAtTime(720, now + 0.04);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+        } else if (type === "gem") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(660, now);
+            osc.frequency.setValueAtTime(880, now + 0.06);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.start(now);
+            osc.stop(now + 0.16);
+        } else if (type === "switch") {
+            osc.type = "square";
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.setValueAtTime(630, now + 0.06);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.start(now);
+            osc.stop(now + 0.16);
+        } else if (type === "win") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(523, now);
+            osc.frequency.setValueAtTime(659, now + 0.09);
+            osc.frequency.setValueAtTime(784, now + 0.18);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+            osc.start(now);
+            osc.stop(now + 0.34);
+        } else if (type === "lose" || type === "empty") {
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(200, now);
+            osc.frequency.linearRampToValueAtTime(110, now + 0.18);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        }
+    } catch (err) {
+        // Ignore audio errors if blocked by browser autoplay policies
+    }
+}
+
 /** Switches the game to the lost state with a clear reason message. */
 function triggerLoss(reason) {
     gameState = "lost";
     loseReason = reason;
     player.isClimbing = false;
     updateHighScore();
+    playSound("lose");
 }
 
 /** Retries the current level, restoring the score from the start of that level. */
@@ -473,6 +555,7 @@ function update(dt) {
             rope.attached = false;
             rope.state = "retracting";
             player.vy = JUMP_FORCE * 0.85;
+            playSound("jump");
         } else {
             // Horizontal movement while climbing (or gentle centering toward rope)
             let moveX = 0;
@@ -576,6 +659,7 @@ function update(dt) {
             player.isGrounded = false;
             player.coyoteTimer = 0;
             player.jumpBufferTimer = 0;
+            playSound("jump");
         }
 
         // Apply gravity each frame
@@ -632,6 +716,9 @@ function update(dt) {
         if (ropeUsesLeft > 0) {
             rope.state = "extending";
         } else {
+            if (ropeWarningTimer <= 0) {
+                playSound("empty");
+            }
             ropeWarningTimer = 1.5;
         }
     }
@@ -661,6 +748,7 @@ function update(dt) {
                 rope.tipY = hit.y;
                 rope.length = Math.hypot(hit.x - playerCenterX, player.y - hit.y);
                 spawnParticles(hit.x, hit.y, "#ffd166", 7);
+                playSound("latch");
 
                 // Spend 1 rope charge on limited-rope levels
                 if (currentLevel.ropeLimit != null) {
@@ -734,6 +822,7 @@ function update(dt) {
             score += 15;
             addFloatingText(sw.x + sw.width / 2, sw.y - 6, "+15 OPEN!", "#80ed99");
             spawnParticles(sw.x + sw.width / 2, sw.y, sw.color, 8);
+            playSound("switch");
 
             for (let j = 0; j < gates.length; j++) {
                 if (gates[j].id === sw.id) {
@@ -751,6 +840,7 @@ function update(dt) {
             score += item.points;
             addFloatingText(item.x + item.width / 2, item.y, "+" + item.points, "#0077b6");
             spawnParticles(item.x + item.width / 2, item.y + item.height / 2, "#90e0ef", 8);
+            playSound("gem");
         }
     }
 
@@ -759,6 +849,7 @@ function update(dt) {
         lastTimeBonus = Math.ceil(timeLeft) * 2;
         score += 100 + lastTimeBonus;
         updateHighScore();
+        playSound("win");
 
         if (currentLevelIndex < LEVELS.length - 1) {
             gameState = "levelClear";
