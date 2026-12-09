@@ -8,12 +8,30 @@ body {
     padding: 20px;
 }
 
+.controls-hint {
+    max-width: 600px;
+    margin: 0 auto 10px;
+    font-size: 14px;
+    color: #d9ecff;
+}
+
 /* Game canvas appearance */
 canvas {
     background-color: #dff6ff;
     border: 3px solid white;
     display: block;
     margin: 15px auto;
+    max-width: 100%;
+    height: auto;
+    box-sizing: border-box;
+}
+
+/* Button layout */
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
 }
 
 /* Button styling */
