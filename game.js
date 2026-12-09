@@ -677,19 +677,20 @@ function drawBackground() {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, canvas.width, GROUND_Y);
 
-    // Simple fluffy clouds
+    // Gentle drifting clouds with smooth wrap-around
     ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
     const clouds = [
-        { x: 90, y: 65, r: 18 },
-        { x: 280, y: 48, r: 20 },
-        { x: 470, y: 80, r: 16 }
+        { x: 90, y: 65, r: 18, speed: 0.22 },
+        { x: 280, y: 48, r: 20, speed: 0.15 },
+        { x: 470, y: 80, r: 16, speed: 0.28 }
     ];
     for (let i = 0; i < clouds.length; i++) {
         const c = clouds[i];
+        const cx = ((c.x + frameCount * c.speed) % (canvas.width + 100)) - 50;
         ctx.beginPath();
-        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-        ctx.arc(c.x + c.r, c.y - 6, c.r * 0.9, 0, Math.PI * 2);
-        ctx.arc(c.x + c.r * 2, c.y, c.r * 0.8, 0, Math.PI * 2);
+        ctx.arc(cx, c.y, c.r, 0, Math.PI * 2);
+        ctx.arc(cx + c.r, c.y - 6, c.r * 0.9, 0, Math.PI * 2);
+        ctx.arc(cx + c.r * 2, c.y, c.r * 0.8, 0, Math.PI * 2);
         ctx.fill();
     }
 
