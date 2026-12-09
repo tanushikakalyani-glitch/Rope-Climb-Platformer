@@ -105,7 +105,7 @@ document.addEventListener("keydown", function(event) {
             retryCurrentLevel();
             return;
         }
-        if (gameState === "playing" && !isPaused && (event.key === "ArrowUp" || event.key === " ")) {
+        if (gameState === "playing" && !isPaused && (event.key === "ArrowUp" || event.key === " " || event.key.toLowerCase() === "w")) {
             player.jumpBufferTimer = JUMP_BUFFER_TIME;
         }
     }
@@ -369,8 +369,8 @@ function update(dt) {
         player.isClimbing = false;
     }
 
-    // Grab onto an attached rope when pressing ArrowUp
-    if (rope.attached && !player.isClimbing && keys["arrowup"]) {
+    // Grab onto an attached rope when pressing ArrowUp or W
+    if (rope.attached && !player.isClimbing && (keys["arrowup"] || keys["w"])) {
         player.isClimbing = true;
         player.isGrounded = false;
         player.vy = 0;
@@ -387,16 +387,16 @@ function update(dt) {
         } else {
             // Horizontal movement while climbing (or gentle centering toward rope)
             let moveX = 0;
-            if (keys["arrowright"]) {
+            if (keys["arrowright"] || keys["d"]) {
                 moveX += CLIMB_MOVE_SPEED;
                 player.facing = 1;
             }
-            if (keys["arrowleft"]) {
+            if (keys["arrowleft"] || keys["a"]) {
                 moveX -= CLIMB_MOVE_SPEED;
                 player.facing = -1;
             }
 
-            if (moveX === 0 && keys["arrowup"]) {
+            if (moveX === 0 && (keys["arrowup"] || keys["w"])) {
                 let targetX = rope.anchorX - player.width / 2;
                 if (player.y + player.height > rope.anchorY) {
                     if (rope.anchorSide === "left") {
@@ -417,10 +417,10 @@ function update(dt) {
 
             // Climb up or down along the rope
             let climbY = 0;
-            if (keys["arrowup"]) {
+            if (keys["arrowup"] || keys["w"]) {
                 climbY -= CLIMB_SPEED;
             }
-            if (keys["arrowdown"]) {
+            if (keys["arrowdown"] || keys["s"]) {
                 climbY += CLIMB_SPEED;
             }
             player.y += climbY;
@@ -459,11 +459,11 @@ function update(dt) {
 
         // Horizontal velocity, platform side collisions, and screen edges
         player.vx = 0;
-        if (keys["arrowright"]) {
+        if (keys["arrowright"] || keys["d"]) {
             player.vx += player.speed;
             player.facing = 1;
         }
-        if (keys["arrowleft"]) {
+        if (keys["arrowleft"] || keys["a"]) {
             player.vx -= player.speed;
             player.facing = -1;
         }
@@ -481,7 +481,7 @@ function update(dt) {
         }
 
         // Jumping (supports coyote time after stepping off a ledge and pre-land jump buffer)
-        const wantsJump = player.jumpBufferTimer > 0 || keys["arrowup"] || keys[" "];
+        const wantsJump = player.jumpBufferTimer > 0 || keys["arrowup"] || keys["w"] || keys[" "];
         if (wantsJump && player.coyoteTimer > 0) {
             player.vy = JUMP_FORCE;
             player.isGrounded = false;
