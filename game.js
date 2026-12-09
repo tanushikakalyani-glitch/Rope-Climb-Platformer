@@ -24,6 +24,7 @@ let ropeWarningTimer = 0;
 let collectibles = [];
 let switches = [];
 let gates = [];
+let floatingTexts = [];
 
 // Fixed-timestep physics clock (60 updates per second across all monitor refresh rates)
 const FIXED_STEP = 1 / 60;
@@ -263,6 +264,8 @@ function loadLevel(index, initialState = "playing") {
         };
     });
 
+    floatingTexts = [];
+
     for (const key in keys) {
         keys[key] = false;
     }
@@ -285,6 +288,18 @@ function loadLevel(index, initialState = "playing") {
     rope.anchorX = 0;
     rope.anchorY = 0;
     rope.anchorSide = "underside";
+}
+
+/** Spawns a short-lived floating score or status popup above an object. */
+function addFloatingText(x, y, text, color) {
+    floatingTexts.push({
+        x: x,
+        y: y,
+        text: text,
+        color: color || "#ffd166",
+        life: 0.9,
+        maxLife: 0.9
+    });
 }
 
 /** Switches the game to the lost state with a clear reason message. */
@@ -352,6 +367,15 @@ function update(dt) {
     // Count down warning banner timer if active
     if (ropeWarningTimer > 0) {
         ropeWarningTimer = Math.max(0, ropeWarningTimer - dt);
+    }
+
+    // Update floating score popups
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        floatingTexts[i].y -= 28 * dt;
+        floatingTexts[i].life -= dt;
+        if (floatingTexts[i].life <= 0) {
+            floatingTexts.splice(i, 1);
+        }
     }
 
     // Count down the level timer while playing
@@ -637,6 +661,7 @@ function update(dt) {
         if (!sw.activated && rectsOverlap(player, sw)) {
             sw.activated = true;
             score += 15;
+            addFloatingText(sw.x + sw.width / 2, sw.y - 6, "+15 OPEN!", "#80ed99");
 
             for (let j = 0; j < gates.length; j++) {
                 if (gates[j].id === sw.id) {
@@ -652,6 +677,7 @@ function update(dt) {
         if (!item.collected && rectsOverlap(player, item)) {
             item.collected = true;
             score += item.points;
+            addFloatingText(item.x + item.width / 2, item.y, "+" + item.points, "#0077b6");
         }
     }
 
@@ -1407,6 +1433,22 @@ function drawEndScreen() {
     ctx.restore();
 }
 
+/** Draws fading floating score and gate-open popups. */
+function drawFloatingTexts() {
+    for (let i = 0; i < floatingTexts.length; i++) {
+        const ft = floatingTexts[i];
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = "bold 13px Arial";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#172b45";
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+    }
+}
+
 // Draw everything on the canvas
 function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1420,6 +1462,7 @@ function draw() {
     drawRopeAimPreview();
     drawRope();
     drawPlayer();
+    drawFloatingTexts();
     drawHUD();
     drawTutorialOverlay();
     drawEndScreen();
