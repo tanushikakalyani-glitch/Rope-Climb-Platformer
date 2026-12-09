@@ -25,6 +25,7 @@ let collectibles = [];
 let switches = [];
 let gates = [];
 let floatingTexts = [];
+let particles = [];
 
 // Fixed-timestep physics clock (60 updates per second across all monitor refresh rates)
 const FIXED_STEP = 1 / 60;
@@ -265,6 +266,7 @@ function loadLevel(index, initialState = "playing") {
     });
 
     floatingTexts = [];
+    particles = [];
 
     for (const key in keys) {
         keys[key] = false;
@@ -300,6 +302,24 @@ function addFloatingText(x, y, text, color) {
         life: 0.9,
         maxLife: 0.9
     });
+}
+
+/** Spawns a burst of small Canvas particles at (x, y). */
+function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+        const speed = 1 + Math.random() * 2;
+        particles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 0.8,
+            size: 2 + Math.random() * 2,
+            color: color || "#ffd166",
+            life: 0.35,
+            maxLife: 0.35
+        });
+    }
 }
 
 /** Switches the game to the lost state with a clear reason message. */
@@ -375,6 +395,18 @@ function update(dt) {
         floatingTexts[i].life -= dt;
         if (floatingTexts[i].life <= 0) {
             floatingTexts.splice(i, 1);
+        }
+    }
+
+    // Update particle bursts
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.12;
+        pt.life -= dt;
+        if (pt.life <= 0) {
+            particles.splice(i, 1);
         }
     }
 
@@ -529,6 +561,7 @@ function update(dt) {
         }
 
         // Assume airborne until ground or a platform top catches the player
+        const wasGrounded = player.isGrounded;
         player.isGrounded = false;
 
         // Ground collision: keep the player standing on top of the floor
@@ -552,6 +585,10 @@ function update(dt) {
                     player.vy = 0;
                 }
             }
+        }
+
+        if (!wasGrounded && player.isGrounded) {
+            spawnParticles(player.x + player.width / 2, player.y + player.height, "#b08968", 5);
         }
     }
 
@@ -590,6 +627,7 @@ function update(dt) {
                 rope.x = hit.x;
                 rope.tipY = hit.y;
                 rope.length = Math.hypot(hit.x - playerCenterX, player.y - hit.y);
+                spawnParticles(hit.x, hit.y, "#ffd166", 7);
 
                 // Spend 1 rope charge on limited-rope levels
                 if (currentLevel.ropeLimit != null) {
@@ -662,6 +700,7 @@ function update(dt) {
             sw.activated = true;
             score += 15;
             addFloatingText(sw.x + sw.width / 2, sw.y - 6, "+15 OPEN!", "#80ed99");
+            spawnParticles(sw.x + sw.width / 2, sw.y, sw.color, 8);
 
             for (let j = 0; j < gates.length; j++) {
                 if (gates[j].id === sw.id) {
@@ -678,6 +717,7 @@ function update(dt) {
             item.collected = true;
             score += item.points;
             addFloatingText(item.x + item.width / 2, item.y, "+" + item.points, "#0077b6");
+            spawnParticles(item.x + item.width / 2, item.y + item.height / 2, "#90e0ef", 8);
         }
     }
 
@@ -1473,6 +1513,18 @@ function drawFloatingTexts() {
     }
 }
 
+/** Draws fading particles for landings, pickups, and rope latches. */
+function drawParticles() {
+    for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+        ctx.restore();
+    }
+}
+
 // Draw everything on the canvas
 function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1486,6 +1538,7 @@ function draw() {
     drawRopeAimPreview();
     drawRope();
     drawPlayer();
+    drawParticles();
     drawFloatingTexts();
     drawHUD();
     drawTutorialOverlay();
